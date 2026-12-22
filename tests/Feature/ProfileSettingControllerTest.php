@@ -1,0 +1,92 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Education;
+use App\Models\ProfileSetting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ProfileSettingControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_home_renders_saved_profile_education_and_contacts(): void
+    {
+        ProfileSetting::query()->findOrFail(1)->update([
+            'about_text' => '<b>Updated biography</b>',
+            'contact_email' => 'hello@example.com',
+            'instagram_handle' => '@sample.user',
+            'whatsapp_number' => '+62 812-3456-7890',
+        ]);
+        Education::query()->create([
+            'institution' => 'Example University',
+            'program' => 'Computer Science',
+            'period' => '2024–2028',
+            'sort_order' => 3,
+        ]);
+
+        $response = $this->get(route('home'));
+
+        $response->assertOk()
+            ->assertSee('&lt;b&gt;Updated biography&lt;/b&gt;', false)
+            ->assertSee('Example University')
+            ->assertSee('Computer Science')
+            ->assertSee('mailto:hello@example.com', false)
+            ->assertSee('@sample.user')
+            ->assertSee('https://instagram.com/sample.user', false)
+            ->assertSee('https://wa.me/6281234567890', false);
+    }
+
+    public function test_owner_profile_update_requires_a_verified_pin(): void
+    {
+        $response = $this->put(route('owner.profile-settings.update'), [
+            'about_text' => 'Updated biography.',
+            'contact_email' => 'hello@example.com',
+            'instagram_handle' => 'sample.user',
+            'whatsapp_number' => '+62 812-3456-7890',
+        ]);
+
+        $response->assertRedirect(route('owner'))
+            ->assertSessionHas('pin_required', true);
+        $this->assertDatabaseMissing('profile_settings', [
+            'contact_email' => 'hello@example.com',
+        ]);
+    }
+
+    public function test_owner_can_update_profile_and_contacts_with_a_verified_pin(): void
+    {
+        $response = $this->withSession(['owner_pin_verified' => true])
+            ->put(route('owner.profile-settings.update'), [
+                'about_text' => 'Updated biography.',
+                'contact_email' => 'hello@example.com',
+                'instagram_handle' => '@sample.user',
+                'whatsapp_number' => '+62 812-3456-7890',
+            ]);
+
+        $response->assertRedirect(route('owner'));
+        $this->assertDatabaseHas('profile_settings', [
+            'id' => 1,
+            'about_text' => 'Updated biography.',
+            'contact_email' => 'hello@example.com',
+            'instagram_handle' => '@sample.user',
+            'whatsapp_number' => '+62 812-3456-7890',
+        ]);
+    }
+
+    public function test_invalid_contact_email_does_not_update_profile(): void
+    {
+        $response = $this->withSession(['owner_pin_verified' => true])
+            ->put(route('owner.profile-settings.update'), [
+                'about_text' => 'Updated biography.',
+                'contact_email' => 'not-an-email',
+                'instagram_handle' => 'sample.user',
+                'whatsapp_number' => '+62 812-3456-7890',
+            ]);
+
+        $response->assertSessionHasErrors('contact_email');
+        $this->assertDatabaseMissing('profile_settings', [
+            'about_text' => 'Updated biography.',
+        ]);
+    }
+}
