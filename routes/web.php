@@ -1,16 +1,13 @@
 <?php
 
-use App\Http\Controllers\ExperienceController;
 use App\Http\Controllers\EducationController;
+use App\Http\Controllers\ExperienceController;
 use App\Http\Controllers\OwnerPinController;
 use App\Http\Controllers\ProfileSettingController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
-Route::get('/home', [ExperienceController::class, 'home'])->name('home');
+Route::get('/', [ExperienceController::class, 'home'])->name('home');
+Route::redirect('/home', '/');
 
 Route::get('/owner', [ExperienceController::class, 'index'])->name('owner');
 

@@ -26,9 +26,10 @@ class ProfileSettingControllerTest extends TestCase
             'sort_order' => 3,
         ]);
 
-        $response = $this->get(route('home'));
+        $response = $this->get('/');
 
         $response->assertOk()
+            ->assertViewIs('home')
             ->assertSee('&lt;b&gt;Updated biography&lt;/b&gt;', false)
             ->assertSee('Example University')
             ->assertSee('Computer Science')
@@ -36,6 +37,13 @@ class ProfileSettingControllerTest extends TestCase
             ->assertSee('@sample.user')
             ->assertSee('https://instagram.com/sample.user', false)
             ->assertSee('https://wa.me/6281234567890', false);
+    }
+
+    public function test_home_path_redirects_to_the_portfolio_root(): void
+    {
+        $response = $this->get('/home');
+
+        $response->assertRedirect('/');
     }
 
     public function test_owner_profile_update_requires_a_verified_pin(): void
