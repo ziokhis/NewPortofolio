@@ -3,7 +3,8 @@
 FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && install-php-extensions intl zip pdo_mysql
+    && install-php-extensions intl zip pdo_mysql \
+    && printf 'upload_max_filesize=100M\npost_max_size=110M\n' > "$PHP_INI_DIR/conf.d/zz-uploads.ini"
 
 WORKDIR /app
 
