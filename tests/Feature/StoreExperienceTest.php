@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -52,6 +54,36 @@ class StoreExperienceTest extends TestCase
         $this->assertDatabaseHas('experiences', [
             'judul' => 'PT ABC',
             'foto' => null,
+        ]);
+    }
+
+    public function test_owner_can_save_an_experience_after_pin_verification_with_database_sessions(): void
+    {
+        config(['session.driver' => 'database']);
+
+        DB::table('owner_pin_settings')->insert([
+            'id' => 1,
+            'pin_hash' => Hash::make('2468'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $verificationResponse = $this->postJson(route('owner.pin.verify'), ['pin' => '2468']);
+
+        $verificationResponse->assertOk()
+            ->assertJsonPath('pin_verified', true);
+
+        $response = $this->post(route('store-owner'), [
+            'judul' => 'Project Pribadi',
+            'title' => 'Website Portofolio',
+            'kategori' => 'Project',
+            'deskripsi' => 'Project untuk menguji sesi owner yang tersimpan.',
+        ]);
+
+        $response->assertRedirectToRoute('owner');
+        $this->assertDatabaseHas('experiences', [
+            'judul' => 'Project Pribadi',
+            'title' => 'Website Portofolio',
         ]);
     }
 
