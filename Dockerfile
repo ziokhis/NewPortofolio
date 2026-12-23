@@ -71,6 +71,6 @@ ENV PORT=80 \
     SESSION_DRIVER=database \
     QUEUE_CONNECTION=sync
 
-USER www-data
+USER root
 
-CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
+CMD ["sh", "-c", "chown www-data:www-data /app/storage/app/public && php artisan storage:link --force && exec su -p -s /bin/sh www-data -c 'exec frankenphp run --config /etc/frankenphp/Caddyfile'"]
