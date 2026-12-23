@@ -39,6 +39,18 @@ class ProfileSettingControllerTest extends TestCase
             ->assertSee('https://wa.me/6281234567890', false);
     }
 
+    public function test_forwarded_https_is_used_for_generated_assets_and_form_actions(): void
+    {
+        $response = $this->withHeaders([
+            'X-Forwarded-Host' => 'portfolio.example.test',
+            'X-Forwarded-Proto' => 'https',
+        ])->get('/');
+
+        $response->assertOk()
+            ->assertSee('https://portfolio.example.test/image/Pas-Foto.jpeg', false)
+            ->assertSee('action="https://portfolio.example.test/owner/pin/verify"', false);
+    }
+
     public function test_home_path_redirects_to_the_portfolio_root(): void
     {
         $response = $this->get('/home');
